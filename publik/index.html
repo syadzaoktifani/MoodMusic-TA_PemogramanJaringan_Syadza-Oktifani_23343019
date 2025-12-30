@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mood Music - Sonic Stage</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&family=JetBrains+Mono&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="gaya.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/github-markdown-css/github-markdown.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script src="https://www.youtube.com/iframe_api"></script>
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <style>
+        /* CSS Navigasi */
+        .user-nav { display: none !important; }
+        body.logged-in .user-nav { display: flex !important; }
+        body.logged-in .guest-nav { display: none !important; }
+        .navbar { justify-content: space-between; }
+        .hero-wrapper { margin-top: 80px; animation: floatHero 3s ease-in-out infinite alternate; }
+        @keyframes floatHero { from { transform: translateY(0); } to { transform: translateY(-10px); } }
+        
+       
+        /* --- TYPING INDICATOR (EFEK BOT MIKIR) --- */
+        .typing-indicator {
+            display: flex; align-items: center; gap: 5px; padding: 15px 20px;
+            background: rgba(255,255,255,0.1); border-radius: 20px; width: fit-content;
+            border-bottom-left-radius: 2px; /* Gaya Bubble Bot */
+        }
+        .typing-dot {
+            width: 8px; height: 8px; background-color: var(--text-muted); border-radius: 50%;
+            animation: typingBounce 1.4s infinite ease-in-out both;
+        }
+        .typing-dot:nth-child(1) { animation-delay: -0.32s; }
+        .typing-dot:nth-child(2) { animation-delay: -0.16s; }
+        @keyframes typingBounce { 0%, 80%, 100% { transform: scale(0); } 40% { transform: scale(1); } }
+    </style>
+</head>
+<body class=""> 
+
+    <div class="ambient-light">
+        <div class="light-orb orb-1"></div>
+        <div class="light-orb orb-2"></div>
+        <div class="light-orb orb-3"></div>
+    </div>
+    <div class="grid-overlay"></div>
+
+    <header class="navbar">
+        <div class="logo">
+            <span class="logo-icon gradient-text">🎧</span>
+            <span class="gradient-text">MoodMusic.ai</span>
+        </div>
+        
+        <div class="user-nav" style="display: flex; align-items: center; gap: 20px;">
+            <div class="nav-links">
+            <a class="btn-nav" onclick="window.location.href='http://localhost:3000/'">Home</a>
+                <button class="btn-nav" onclick="navigasi('chat', this)">Chat & Player</button> 
+                <button class="btn-nav" onclick="navigasi('about', this)">About</button> 
+            </div>
+            <div style="display: flex; gap: 8px; background: rgba(255,255,255,0.05); padding: 5px; border-radius: 50px; border: 1px solid var(--glass-border);">
+                <button id="labelUser" class="btn-user-profile">Guest</button>
+            </div>
+        </div>
+
+        <div class="guest-nav">
+            <button class="btn-cta-pulse" style="padding: 8px 25px; font-size: 0.9rem;" onclick="navigasi('login')">Sign In</button>
+        </div>
+    </header>  
+
+    <div id="halaman-landingPage" class="page-content">
+        <section class="hero-wrapper">
+            <h1 class="hero-title">
+                Your Emotions,<br>
+                <span class="gradient-text" style="font-size: 1.2em;">Sonic Reality.</span>
+            </h1>
+            <p class="hero-subtitle">
+                Sistem rekomendasi musik berbasis AI ChatBot real-time. Curahkan perasaanmu, dan biarkan algoritma kami menyusun soundtrack hidupmu secara instan.
+            </p>
+            <div style="margin-top: 40px;">
+                <button class="btn-cta-pulse" onclick="navigasi('login')">Get Started 🚀</button>
+                <button class="btn-nav" style="margin-left: 15px; border: 1px solid rgba(255,255,255,0.2); padding: 15px 30px; border-radius: 50px;" onclick="navigasi('about')">Learn More</button>
+            </div>
+        </section>
+        
+        <footer style="text-align: center; margin-top: 100px; color: var(--text-muted); opacity: 0.7;">
+            &copy; 2025 Mood Music Project. Technical Report Build v1.4
+        </footer>
+    </div>
+
+    <div id="halaman-about" class="page-content hidden">
+        <div class="about-grid">
+            <div class="grid-header fade-in">
+                <h1><span class="gradient-text">Mood Music</span> System</h1>
+                <p style="color:var(--text-muted)">Technical Documentation Page</p>
+                <button onclick="navigasi('landingPage')" style="margin-top: 20px; background: transparent; color: var(--primary); border: 1px solid var(--primary); padding: 5px 15px; border-radius: 20px; cursor: pointer;">← Back to Home</button>
+            </div>
+            <div id="readme-content" class="markdown-body" style="background: rgba(0,0,0,0.3); color: white; padding: 30px; border-radius: 15px;"></div>
+        </div>
+    </div>
+
+    <div id="halaman-auth" class="page-content container-center hidden">
+        <div id="form-login" class="cyber-panel auth-box fade-in">
+            <h2 style="font-size: 2rem; margin-bottom: 10px;">Identify Yourself</h2>
+            <p style="color: var(--text-muted); margin-bottom: 30px;">Join the Sonic</p>
+            <div id="err-login" style="display: none; color: #ff4d4d; background: rgba(255, 77, 77, 0.1); padding: 10px; border-radius: 5px; margin-bottom: 15px; font-size: 0.9rem; border: 1px solid #ff4d4d;"></div>
+            <div id="suc-login" style="display: none; color: #00ff88; background: rgba(0, 255, 136, 0.1); padding: 10px; border-radius: 5px; margin-bottom: 15px; font-size: 0.9rem; border: 1px solid #00ff88;"></div>
+            <input type="text" id="logUser" class="input-field" placeholder="Username">
+            <input type="password" id="logPass" class="input-field" placeholder="Password">
+            <button class="btn-submit" onclick="prosesLogin()"> Login➤</button>
+            <p style="margin-top:25px; color: var(--text-muted);">Belum terdaftar? <span onclick="tampilForm('daftar')" style="color: var(--secondary); cursor: pointer; font-weight: 700;">Registrasi</span></p>
+            <div style="margin-top: 20px;"><span onclick="navigasi('landingPage')" style="color: var(--text-muted); font-size: 0.8rem; cursor: pointer;">← Back to Home</span></div>
+        </div>
+    
+        <div id="form-daftar" class="cyber-panel auth-box hidden fade-in">
+            <h2 style="font-size: 2rem; margin-bottom: 10px;">New User Entry</h2>
+            <p style="color: var(--text-muted); margin-bottom: 30px;">Buat profil sonik baru.</p>
+            <div id="err-daftar" style="display: none; color: #ff4d4d; background: rgba(255, 77, 77, 0.1); padding: 10px; border-radius: 5px; margin-bottom: 15px; font-size: 0.9rem; border: 1px solid #ff4d4d;"></div>
+            <div id="suc-daftar" style="display: none; color: #00ff88; background: rgba(0, 255, 136, 0.1); padding: 10px; border-radius: 5px; margin-bottom: 15px; font-size: 0.9rem; border: 1px solid #00ff88;"></div>
+            <input type="text" id="regUser" class="input-field" placeholder="Username">
+            <input type="text" id="regNama" class="input-field" placeholder="Account Name">
+            <input type="email" id="regEmail" class="input-field" placeholder="Email Address">
+            <input type="Password" id="regPass" class="input-field" placeholder="Password">
+            <button class="btn-submit" style="background: linear-gradient(135deg, var(--accent-hot), var(--primary));" onclick="prosesDaftar()">Initialize Account ➤</button>
+            <p style="margin-top:25px; color: var(--text-muted);">Sudah punya akses? <span onclick="tampilForm('login')" style="color: var(--secondary); cursor: pointer; font-weight: 700;">Login</span></p>
+        </div>
+    </div>
+
+    <div id="halaman-chat" class="page-content hidden" style="padding-top: 80px;">
+        <div class="cyber-panel chat-container fade-in">
+            <div class="chat-header">
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <div>
+                        <strong style="font-size:1.2rem; color: var(--secondary);">MoodMusic AI Core</strong><br>
+                        <small style="color: var(--text-muted);">Status: Online</small>
+                    </div>
+                    <div style="display: flex; gap: 10px;">
+                         <button onclick="hapusRiwayat()" style="background:rgba(255,255,255,0.05); color:var(--text-muted); padding:8px 15px; border-radius:8px; font-size: 0.8rem; cursor: pointer; border: 1px solid rgba(255,255,255,0.1);">Hapus History</button>
+                         <button onclick="logout()" style="background:rgba(255, 46, 99, 0.2); color:var(--accent-hot); padding:8px 15px; border-radius:8px; font-size: 0.8rem; cursor: pointer; border: 1px solid rgba(255, 46, 99, 0.3);">Disconnect</button>
+                    </div>
+                </div>
+            </div>
+
+            <div id="kotak-pesan" class="area-pesan"></div>
+
+            <div class="area-input">
+                <input type="text" id="inputMood" class="input-field" placeholder="Ceritakan Perasaanmu / Cari Lagu..." onkeypress="cekEnter(event)">
+                <button class="btn-send" onclick="kirimPesan()">➤</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const socket = io();
+        let userAktif = null;
+        let youtubePlayers = [];
+
+        function onYouTubeIframeAPIReady() { console.log("YouTube API Ready"); }
+
+        function onPlayerStateChange(event) {
+            if (event.data === YT.PlayerState.PLAYING) {
+                const currentPlayer = event.target;
+                youtubePlayers.forEach(player => {
+                    if (player && player !== currentPlayer && typeof player.pauseVideo === 'function') {
+                        player.pauseVideo();
+                    }
+                });
+            }
+        }
+
+        function navigasi(tujuan, btnElement) {
+            ['halaman-landingPage', 'halaman-about', 'halaman-auth', 'halaman-chat'].forEach(id => {
+                document.getElementById(id).classList.add('hidden');
+            });
+
+            if (tujuan === 'landingPage') document.getElementById('halaman-landingPage').classList.remove('hidden');
+            else if (tujuan === 'about') {
+                document.getElementById('halaman-about').classList.remove('hidden');
+                loadReadme();
+            } else if (tujuan === 'login' || tujuan === 'daftar') {
+                document.getElementById('halaman-auth').classList.remove('hidden');
+                tampilForm(tujuan);
+            } else if (tujuan === 'chat') {
+                if (!userAktif) {
+                    alert("Akses Ditolak. Silakan Login terlebih dahulu.");
+                    navigasi('login');
+                    return;
+                }
+                document.getElementById('halaman-chat').classList.remove('hidden');
+                const box = document.getElementById('kotak-pesan');
+                box.scrollTop = box.scrollHeight;
+            }
+            
+            if(btnElement) {
+                 document.querySelectorAll('.btn-nav').forEach(b => b.classList.remove('active'));
+                 btnElement.classList.add('active');
+            }
+            window.scrollTo(0,0);
+        }
+
+        function tampilForm(tipe) {
+            document.getElementById('form-login').classList.add('hidden');
+            document.getElementById('form-daftar').classList.add('hidden');
+            
+	// SEMBUNYIKAN SEMUA LABEL ERROR & SUKSES
+	    document.getElementById('err-login').style.display = 'none';
+	    document.getElementById('suc-login').style.display = 'none';
+	    document.getElementById('err-daftar').style.display = 'none';
+	    document.getElementById('suc-daftar').style.display = 'none';
+		    
+            if(tipe === 'login') document.getElementById('form-login').classList.remove('hidden');
+            else document.getElementById('form-daftar').classList.remove('hidden');
+        }
+
+        function clearAuthInputs() {
+            ['logUser', 'logPass', 'regUser', 'regNama', 'regEmail', 'regPass'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.value = '';
+            });
+        }
+
+        window.onload = clearAuthInputs;
+
+        async function prosesLogin() {
+	// Sembunyikan error sebelumnya setiap kali tombol dipencet
+	    document.getElementById('err-login').style.display = 'none';
+	    document.getElementById('suc-login').style.display = 'none';
+           
+            const u = document.getElementById('logUser').value;
+            const p = document.getElementById('logPass').value;
+
+            if (!u || !p) {
+                showError('err-login', "Masukkan Username & Password.");
+                return;
+            }
+
+            try {
+                const res = await fetch('/api/login', {
+                    method: 'POST', 
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({ username: u, password: p })
+                });
+                
+                const hasil = await res.json();
+
+                if (res.ok) {
+                    const sucEl = document.getElementById('suc-login');
+                    sucEl.innerText = "ACCESS GRANTED. Initializing...";
+                    sucEl.style.display = 'block';
+                    clearAuthInputs();
+
+                    userAktif = hasil.profil; 
+                    
+                    document.body.classList.add('logged-in'); 
+                    document.getElementById('labelUser').innerText = `${userAktif.nama_lengkap}`;
+                    
+                    clearAuthInputs();
+
+                    setTimeout(() => {
+                        sucEl.style.display = 'none';
+                        socket.emit('pengguna_masuk', userAktif); 
+                        navigasi('chat'); 
+
+                      
+                    }, 1500);
+                } else {
+                    throw new Error(hasil.pesan || "Login gagal");
+                }
+            } catch (err) {
+                showError('err-login', err.message);
+            }
+        }
+        
+        async function prosesDaftar() {
+            const data = {
+                username: document.getElementById('regUser').value,
+                nama_lengkap: document.getElementById('regNama').value,
+                email: document.getElementById('regEmail').value,
+                password: document.getElementById('regPass').value
+            };
+
+            const errEl = document.getElementById('err-daftar');
+            const sucEl = document.getElementById('suc-daftar');
+            errEl.style.display = 'none';
+            sucEl.style.display = 'none';
+
+            try {
+                const res = await fetch('/api/registrasi', {
+                    method: 'POST', 
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify(data)
+                });
+                
+                const hasil = await res.json();
+                if (res.ok) {
+                    sucEl.innerText = "REGISTRATION SUCCESS. Redirecting...";
+                    sucEl.style.display = 'block';
+                    setTimeout(() => tampilForm('login'), 1500);
+                } else {
+                    throw new Error(hasil.pesan || "Registration failed");
+                }
+            } catch (err) {
+                errEl.innerText = err.message;
+                errEl.style.display = 'block';
+            }
+        }
+
+        function logout() {
+            userAktif = null;
+            youtubePlayers = [];
+            document.getElementById('kotak-pesan').innerHTML = '';
+            
+            clearAuthInputs(); 
+            document.body.classList.remove('logged-in');
+            
+	// RESET TAMPILAN ERROR/SUKSES
+	    document.getElementById('err-login').style.display = 'none';
+	    document.getElementById('suc-login').style.display = 'none';
+	    document.getElementById('err-daftar').style.display = 'none';
+	    document.getElementById('suc-daftar').style.display = 'none';
+
+            socket.disconnect();
+            setTimeout(() => socket.connect(), 500); 
+
+            navigasi('login'); 
+        }
+
+        function showError(elementId, msg) {
+            const el = document.getElementById(elementId);
+            el.innerText = msg;
+            el.style.display = 'block';
+        }
+
+        function cekEnter(e) { if(e.key === 'Enter') kirimPesan(); }
+
+        // --- FUNGSI UTAMA EFEK BERPIKIR ---
+
+        function kirimPesan() {
+            const inp = document.getElementById('inputMood');
+            const text = inp.value.trim();
+            if(!text || !userAktif) return;
+
+            // Tampilkan pesan User
+            tampilkanPesan(text, 'user');
+
+            // Aktifkan indikator bot sedang berpikir
+            tampilkanLoading();
+
+            // Kirim data ke server (Tanpa kutipan karena Gemini yang buat)
+            socket.emit('kirim_pesan', {
+                pesanMood: text,
+                email: userAktif.email,
+                nama: userAktif.nama_lengkap
+            });
+
+            inp.value = '';
+        }
+
+        // Fungsi menampilkan indikator typing
+        function tampilkanLoading() {
+            const box = document.getElementById('kotak-pesan');
+            
+            const wrapper = document.createElement('div');
+            wrapper.className = 'pesan-wrapper bot';
+            wrapper.id = 'temp-loading-bubble'; // ID unik untuk dihapus nanti
+            
+            const seed = 'MoodBot';
+            const avatarUrl = `https://api.dicebear.com/7.x/bottts/svg?seed=${seed}`;
+            const avatarImg = document.createElement('img');
+            avatarImg.src = avatarUrl;
+            avatarImg.className = 'avatar';
+
+            // Bubble animasi dots
+            const bubble = document.createElement('div');
+            bubble.className = 'typing-indicator';
+            bubble.innerHTML = `
+                <div class="typing-dot"></div>
+                <div class="typing-dot"></div>
+                <div class="typing-dot"></div>
+            `;
+
+            wrapper.appendChild(avatarImg);
+            wrapper.appendChild(bubble);
+            box.appendChild(wrapper);
+            box.scrollTop = box.scrollHeight;
+        }
+
+        // Fungsi menghapus indikator typing
+        function hapusLoading() {
+            const loading = document.getElementById('temp-loading-bubble');
+            if (loading) loading.remove();
+        }
+
+        function smartScroll() {
+            const box = document.getElementById('kotak-pesan');
+            const threshold = 150; 
+            const distanceFromBottom = box.scrollHeight - (box.scrollTop + box.clientHeight);
+            return distanceFromBottom < threshold;
+        }
+
+        function tampilkanPesan(text, type) {
+            const box = document.getElementById('kotak-pesan');
+            const shouldScroll = smartScroll();
+
+            const wrapper = document.createElement('div');
+            wrapper.className = `pesan-wrapper ${type}`;
+            
+            const seed = (type === 'user') ? userAktif.username : 'MoodBot';
+            const style = (type === 'user') ? 'avataaars' : 'bottts';
+            const avatarUrl = `https://api.dicebear.com/7.x/${style}/svg?seed=${seed}`;
+
+            const avatarImg = document.createElement('img');
+            avatarImg.src = avatarUrl;
+            avatarImg.className = 'avatar';
+            
+            const bubble = document.createElement('div');
+            bubble.className = 'bubble';
+            bubble.innerHTML = marked.parse(text);
+
+            if(type === 'user') {
+                 wrapper.appendChild(bubble);
+                 wrapper.appendChild(avatarImg);
+            } else {
+                 wrapper.appendChild(avatarImg);
+                 wrapper.appendChild(bubble);
+            }
+            
+            box.appendChild(wrapper);
+
+            if (shouldScroll || box.children.length < 3) {
+                box.scrollTop = box.scrollHeight;
+            }
+        }
+
+        function hapusRiwayat() { 
+            document.getElementById('kotak-pesan').innerHTML = ''; 
+            youtubePlayers = []; 
+        }
+        
+        socket.on('pesan_bot', (msg) => tampilkanPesan(msg, 'bot'));
+        
+
+       // Menerima Respon Gemini & List Musik
+        socket.on('respon_musik', (data) => {
+            // Berikan sedikit delay natural (psikologi AI)
+            setTimeout(() => {
+                hapusLoading();
+
+                // Tampilkan teks narasi/empati dari Gemini
+                tampilkanPesan(data.teks, 'bot');
+
+                // Jika ada lagu, tampilkan dalam layout grid yang rapi, bukan bubble terpisah
+                if(data.lagu && data.lagu.length > 0) {
+                    renderMusicCards(data.lagu);
+                }
+            }, 800);
+        });
+
+       //Render Kartu Musik agar tidak berantakan
+        function renderMusicCards(daftarLagu) {
+            const box = document.getElementById('kotak-pesan');
+            const shouldScroll = smartScroll();
+
+            const wrapper = document.createElement('div');
+            wrapper.className = 'pesan-wrapper bot';
+
+            const avatarImg = document.createElement('img');
+            avatarImg.src = `https://api.dicebear.com/7.x/bottts/svg?seed=MoodBot`;
+            avatarImg.className = 'avatar';
+
+            const containerKartu = document.createElement('div');
+            containerKartu.className = 'bubble music-grid-container'; // Tambahkan class CSS baru nanti
+            containerKartu.style.background = 'transparent';
+            containerKartu.style.padding = '0';
+            containerKartu.style.border = 'none';
+
+            daftarLagu.forEach((l) => {
+                const uniqueId = 'yt-' + Math.random().toString(36).substr(2, 9);
+
+                const card = document.createElement('div');
+                card.className = 'music-card'; // Styling kartu
+                card.innerHTML = `
+            <div class="music-card-info">
+                <i class="fas fa-play-circle"></i>
+                <span><strong>${l.judul}</strong> - ${l.artis || 'Recommended'}</span>
+            </div>
+            <div id="${uniqueId}" class="video-frame"></div>
+        `;
+
+                containerKartu.appendChild(card);
+
+                // Inisialisasi YouTube Player
+                setTimeout(() => {
+                    if (window.YT && window.YT.Player) {
+                        const player = new YT.Player(uniqueId, {
+                            height: '180',
+                            width: '100%',
+                            videoId: l.id_youtube,
+                            playerVars: { 'modestbranding': 1, 'rel': 0 },
+                            events: { 'onStateChange': onPlayerStateChange }
+                        });
+                        youtubePlayers.push(player);
+                    }
+                }, 300);
+            });
+
+            wrapper.appendChild(avatarImg);
+            wrapper.appendChild(containerKartu);
+            box.appendChild(wrapper);
+
+            if (shouldScroll) box.scrollTop = box.scrollHeight;
+        }
+
+        async function loadReadme() {
+            try {
+                const res = await fetch("/README.md");
+                const markdown = await res.text();
+                document.getElementById("readme-content").innerHTML = marked.parse(markdown);
+            } catch (err) {
+                console.error("Gagal load README:", err);
+            }
+        }
+        
+    </script>
+</body>
+</html>
